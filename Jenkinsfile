@@ -50,6 +50,22 @@ pipeline {
             }
         }
 
+        stage('Push to Docker Hub') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'dockerhub-creds', usernameVariable: 'DH_USER', passwordVariable: 'DH_TOKEN')]) {
+                    sh '''
+                        set +x
+                        export DOCKER_CONFIG="$(mktemp -d)"
+                        trap 'docker logout > /dev/null 2>&1 || true; rm -rf "$DOCKER_CONFIG"' EXIT
+                        echo "$DH_TOKEN" | docker login -u "$DH_USER" --password-stdin
+                        docker tag assignment-portal:$IMAGE_TAG "$DH_USER/assignment-portal:$GIT_COMMIT"
+                        docker push "$DH_USER/assignment-portal:$GIT_COMMIT"
+                        echo "Pushed tag: $GIT_COMMIT"
+                    '''
+                }
+            }
+        }
+
         stage('Deploy') {
             steps {
                 sh 'docker compose up -d --no-build portal'
