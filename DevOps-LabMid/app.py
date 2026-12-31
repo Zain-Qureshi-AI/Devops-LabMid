@@ -7,10 +7,13 @@ import os
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "local-dev-key")
 
-DB_PATH = os.environ.get("DB_PATH", "submissions.db")
+DATA_DIR = os.environ.get("DATA_DIR", "data")
+PORT = int(os.environ.get("PORT", "5000"))
+DB_PATH = os.path.join(DATA_DIR, "submissions.db")
 
 
 def get_db():
+    os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     return conn
@@ -82,4 +85,4 @@ def index():
 
 if __name__ == "__main__":
     init_db()
-    app.run(debug=True)
+    app.run(host="0.0.0.0", port=PORT)

@@ -23,3 +23,6 @@ DevOps-LabMid/testreport.json
 
 *.log
 DevOps-LabMid/*.log
+
+# local data directory
+data/
