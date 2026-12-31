@@ -1,0 +1,9 @@
+# pehle sab kuch ignore, phir sirf zaroori files allow
+**
+!DevOps-LabMid/requirements.txt
+!DevOps-LabMid/app.py
+!DevOps-LabMid/templates/**
+!DevOps-LabMid/tests/**
+**/__pycache__
+**/*.pyc
+**/*.db
