@@ -1,3 +1,97 @@
+# Lab Final - Containerised CI with Jenkins and Docker
+
+Flask + SQLite assignment portal. Data is stored in `DATA_DIR` (`/data` in the container), the port comes from `PORT` (default 5000), and the app listens on `0.0.0.0`.
+
+Docker Hub image: https://hub.docker.com/r/zainullahqureshi/assignment-portal (tagged with the commit SHA)
+
+Run all commands from the repository root. Both methods use port 5000 and the volume `portal-data`, so stop one before starting the other.
+
+## Method 1: Dockerfile
+
+```powershell
+docker build -t assignment-portal:v1 .
+docker run -d --name portal -p 5000:5000 -v portal-data:/data assignment-portal:v1
+docker run --rm assignment-portal:v1 python -m pytest tests -v -p no:cacheprovider
+
+# persistence check: save a submission at http://localhost:5000, then
+docker rm -f portal
+docker run -d --name portal -p 5000:5000 -v portal-data:/data assignment-portal:v1
+
+# stop
+docker rm -f portal
+```
+
+## Method 2: Docker Compose
+
+```powershell
+docker compose up -d --build
+docker compose ps
+docker compose run --rm test
+
+# persistence check
+docker compose down
+docker compose up -d
+```
+
+`docker compose down` removes the containers and network but keeps the volume. `docker compose down -v` also deletes `portal-data`, so all submissions are lost.
+
+## Jenkins pipeline
+
+Job type: Pipeline script from SCM (`Jenkinsfile`, branch `main`). A GitHub push webhook (`/github-webhook/`, through an ngrok tunnel) starts each build.
+
+Stages: Docker Info, Build, Test with Docker, Test with Compose, Push to Docker Hub, Deploy, Health Check.
+
+- The image is tagged with the Jenkins build number.
+- A failing test fails the build and skips the later stages, so the running portal and its data are unchanged.
+- Test results are published as JUnit reports and test containers are removed after every run.
+- Docker Hub login uses the Jenkins credential `dockerhub-creds`; no token is stored in the repository.
+
+## Screenshots
+
+### GitHub webhook delivery
+
+![GitHub webhook delivery](docs/screenshots/01-webhook-delivery.png)
+
+### Passing build
+
+![Passing build](docs/screenshots/02-build-pass.png)
+
+### Failing build, Deploy skipped
+
+![Failing build, Deploy skipped](docs/screenshots/03-build-fail.png)
+
+### Corrected build
+
+![Corrected build](docs/screenshots/04-build-fixed.png)
+
+### Persistence with docker run
+
+![Persistence with docker run](docs/screenshots/05-persistence-docker-run.png)
+
+### Persistence after compose down/up
+
+![Persistence after compose down/up](docs/screenshots/06-persistence-compose.png)
+
+### Submission kept after failed and fixed builds
+
+![Submission kept after failed and fixed builds](docs/screenshots/07-persistence-after-redeploy.png)
+
+### docker volume ls and inspect
+
+![docker volume ls and inspect](docs/screenshots/08-volume-inspect.png)
+
+### Docker Hub tags
+
+![Docker Hub tags](docs/screenshots/09-dockerhub-tags.png)
+
+### Health check and HTTP 200
+
+![Health check and HTTP 200](docs/screenshots/10-health-check.png)
+
+---
+
+# Lab Midterm (not assessed in the final)
+
 # DevOps Lab Mid - Assignment Submission Portal & CI/CD Pipeline
 
 A complete, enterprise-grade DevOps implementation featuring a Python Flask assignment submission portal, SQLite database persistence, automated pytest test suite, GitHub Actions CI/CD pipeline, custom JSON test reporting, live webhook report delivery via ngrok, automated email notifications, and static showcase deployment to GitHub Pages.
